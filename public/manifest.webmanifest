@@ -1,0 +1,10 @@
+{
+  "name": "Tuin Flobecq",
+  "short_name": "Tuin",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f3ea",
+  "theme_color": "#2f5d3a",
+  "lang": "nl",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

@@ -236,3 +236,9 @@ textarea { min-height: 80px; resize: vertical; }
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 #toast button { margin-left: 10px; min-height: 0; padding: 2px 8px; background: transparent; color: inherit; border-color: currentColor; }
+
+/* Aanmelden */
+.login { max-width: 380px; margin: 8vh auto 0; }
+body.locked .tabbar { display: none; }
+.topbar { display: flex; justify-content: space-between; align-items: center; }
+.topbar .logout { min-height: 32px; padding: 4px 10px; }

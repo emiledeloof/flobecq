@@ -21,7 +21,8 @@ const period = (w) => (wFrom(w) === wTo(w) ? MONTHS[wFrom(w) - 1] : `${MONTHS[wF
 
 const displayName = (p) => p.nickname || p.common_name || p.scientific_name || 'Naamloze plant';
 const subName = (p) => [p.nickname && p.common_name, p.scientific_name].filter(Boolean);
-const photoUrl = (p) => (p.photo ? `/uploads/${encodeURIComponent(p.photo)}` : null);
+// Online staat er een volledige Blob-URL in de databank, lokaal enkel een bestandsnaam.
+const photoUrl = (p) => (!p.photo ? null : /^https:\/\//.test(p.photo) ? p.photo : `/uploads/${encodeURIComponent(p.photo)}`);
 
 function thumb(p, cls) {
   const url = photoUrl(p);
@@ -44,7 +45,7 @@ async function api(path, opts = {}) {
   }
   const res = await fetch(path, init);
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Fout ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(data.error || `Fout ${res.status}`), { status: res.status });
   return data;
 }
 
@@ -59,6 +60,7 @@ function toast(msg, action) {
 }
 
 function fail(e) {
+  if (e.status === 401 && config?.auth) return viewLogin();
   console.error(e);
   toast(e.message || 'Er ging iets mis');
 }
@@ -84,10 +86,17 @@ async function shrink(file, max = 1600) {
     c.height = Math.round(bmp.height * s);
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
     const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
-    return blob || file;
+    return checkSize(blob || file);
   } catch {
-    return file;
+    return checkSize(file);
   }
+}
+
+// De server (Vercel) aanvaardt max. ±4,5 MB per verzoek.
+const MAX_UPLOAD = 4 * 1024 * 1024;
+function checkSize(blob) {
+  if (blob.size > MAX_UPLOAD) throw new Error('Deze foto is te groot en kon niet verkleind worden. Kies een andere foto of maak er een screenshot van.');
+  return blob;
 }
 
 function photoForm(blob) {
@@ -129,7 +138,61 @@ const routes = [
   [/^#\/plant\/(\d+)$/, viewPlant, 'plants'],
 ];
 
+// ── Aanmelden ───────────────────────────────────────────────────────
+let config = null;
+
+function viewLogin() {
+  document.body.classList.add('locked');
+  app.innerHTML = `
+    <form class="card pad stack login" autocomplete="on">
+      <div style="text-align:center"><img src="icon.svg" alt="" width="56" height="56" style="margin:0 auto 8px;border-radius:12px"><h1>Tuin Flobecq</h1>
+        <p class="muted" style="margin:4px 0 0">Geef het gezinswachtwoord in.</p></div>
+      <input type="text" name="username" value="tuin" autocomplete="username" hidden>
+      <label>Wachtwoord<input type="password" name="password" autocomplete="current-password" required autofocus></label>
+      <p class="small" style="color:var(--red);margin:0" hidden id="loginerr"></p>
+      <button class="btn-primary btn-big" type="submit">Aanmelden</button>
+    </form>`;
+  const form = $('form');
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = $('button[type=submit]', form);
+    btn.disabled = true;
+    try {
+      await api('/api/login', { method: 'POST', json: { password: form.password.value } });
+      config.loggedIn = true;
+      document.body.classList.remove('locked');
+      showLogout();
+      route();
+    } catch (err) {
+      btn.disabled = false;
+      const msg = $('#loginerr');
+      msg.textContent = err.message;
+      msg.hidden = false;
+      form.password.select();
+    }
+  };
+}
+
+function showLogout() {
+  const bar = document.querySelector('.topbar');
+  if (!config.auth || bar.querySelector('.logout')) return;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'btn-ghost logout small';
+  b.textContent = 'Afmelden';
+  b.onclick = async () => {
+    await api('/api/logout', { method: 'POST' }).catch(() => {});
+    config.loggedIn = false;
+    b.remove();
+    viewLogin();
+  };
+  bar.append(b);
+}
+
 async function route() {
+  if (!config) config = await api('/api/config').catch(() => ({ auth: false, loggedIn: true, plantnet: false }));
+  if (config.auth && !config.loggedIn) return viewLogin();
+  if (config.auth) showLogout();
   const hash = location.hash || '#/';
   const [re, view, tab] = routes.find(([r]) => r.test(hash)) || routes[0];
   document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
@@ -138,6 +201,7 @@ async function route() {
   try {
     await view(...(hash.match(re) || []).slice(1));
   } catch (e) {
+    if (e.status === 401 && config.auth) return viewLogin();
     app.innerHTML = `<div class="empty"><div class="big">🥀</div><p>${esc(e.message)}</p><a class="btn" href="#/">Terug</a></div>`;
   }
 }
@@ -232,7 +296,7 @@ function taskCard(t, m, kind = 'now') {
 // ── Kalender ────────────────────────────────────────────────────────
 async function viewCalendar(view) {
   const calMode = view === 'planten' ? 'plants' : 'months';
-  const [months, plants] = await Promise.all([api('/api/calendar?months=12'), api('/api/plants')]);
+  const [months, plants] = await Promise.all([api(`/api/calendar?months=12&from=${iso(new Date()).slice(0, 7)}`), api('/api/plants')]);
   const cur = months[0];
   const key = (x) => `${x.year}-${pad(x.month)}`;
   const mon3 = (x) => MONTHS[x.month - 1].slice(0, 3);
@@ -401,7 +465,7 @@ async function viewNew() {
            <label class="btn btn-big">🖼️ Kies uit galerij<input type="file" accept="image/*" hidden></label>
            <button type="button" class="btn-ghost" id="nophoto">Zonder foto toevoegen</button>
          </div>`;
-    $$('input[type=file]', photoStep).forEach((inp) => (inp.onchange = () => inp.files[0] && onFile(inp.files[0])));
+    $$('input[type=file]', photoStep).forEach((inp) => (inp.onchange = () => inp.files[0] && onFile(inp.files[0]).catch(fail)));
     const retake = $('#retake', photoStep);
     if (retake) retake.onclick = () => Object.assign(s, { photo: null, preview: null, results: null, pick: null, guide: null, manual: false }) && redraw();
     const nophoto = $('#nophoto', photoStep);

@@ -5,14 +5,20 @@
   "description": "Catalogus en snoeikalender voor de tuin",
   "type": "module",
   "scripts": {
-    "start": "node --no-warnings=ExperimentalWarning --env-file-if-exists=.env server.js",
-    "dev": "node --watch --no-warnings=ExperimentalWarning --env-file-if-exists=.env server.js"
+    "start": "node --env-file-if-exists=.env server.js",
+    "dev": "node --watch --env-file-if-exists=.env server.js",
+    "migrate": "node --env-file=.env.cloud scripts/migrate-to-cloud.js"
   },
   "engines": {
-    "node": ">=22.13"
+    "node": "22.x"
   },
   "dependencies": {
+    "@libsql/client": "^0.18.0",
+    "@vercel/blob": "^2.9.0",
     "express": "^5.1.0",
     "multer": "^2.0.2"
+  },
+  "overrides": {
+    "zod": "^4.6.6"
   }
 }

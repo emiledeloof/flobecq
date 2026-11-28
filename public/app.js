@@ -21,8 +21,8 @@ const period = (w) => (wFrom(w) === wTo(w) ? MONTHS[wFrom(w) - 1] : `${MONTHS[wF
 
 const displayName = (p) => p.nickname || p.common_name || p.scientific_name || 'Naamloze plant';
 const subName = (p) => [p.nickname && p.common_name, p.scientific_name].filter(Boolean);
-// Online staat er een volledige Blob-URL in de databank, lokaal enkel een bestandsnaam.
-const photoUrl = (p) => (!p.photo ? null : /^https:\/\//.test(p.photo) ? p.photo : `/uploads/${encodeURIComponent(p.photo)}`);
+// Foto's komen altijd via de server (/uploads vereist aanmelding), lokaal én online.
+const photoUrl = (p) => (p.photo ? `/uploads/${encodeURIComponent(p.photo)}` : null);
 
 function thumb(p, cls) {
   const url = photoUrl(p);

@@ -6,6 +6,10 @@
     {
       "source": "/api/:path*",
       "destination": "/api"
+    },
+    {
+      "source": "/uploads/:path*",
+      "destination": "/api"
     }
   ],
   "functions": {

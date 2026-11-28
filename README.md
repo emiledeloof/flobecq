@@ -37,8 +37,9 @@ Vercel bewaart geen bestanden tussen verzoeken, dus online gebruikt de app:
 
 1. Zet de code in een (privé) GitHub-repository en importeer die op https://vercel.com/new.
    Er is geen build-stap nodig; `vercel.json` regelt alles.
-2. Project → **Storage** → **Create** → **Blob** → koppel aan dit project.
-   `BLOB_READ_WRITE_TOKEN` wordt automatisch toegevoegd.
+2. Project → **Storage** → **Create** → **Blob**, kies **Private** en regio **Paris (cdg1)**, en koppel
+   aan dit project. `BLOB_READ_WRITE_TOKEN` (of `BLOB_STORE_ID`) wordt automatisch toegevoegd.
+   Of met de CLI: `vercel blob create-store flobecq-fotos --access private --region cdg1`.
 3. Project → **Settings** → **Environment Variables**:
 
    | Variabele            | Waarde                                              |
@@ -75,8 +76,8 @@ blijven ongewijzigd. Het script weigert als de online databank al planten bevat.
 
 - **Aanmelden** blijft 180 dagen geldig per toestel. Wachtwoord wijzigen in Vercel + redeploy
   meldt iedereen af.
-- **Foto's** in Blob staan op lange, onvoorspelbare URL's. De catalogus zelf is afgeschermd,
-  maar wie de exacte link van één foto heeft, kan die foto zien.
+- **Foto's** staan in een **privé** Blob-store en worden enkel via de app getoond aan aangemelde
+  gezinsleden. Elke gsm bewaart een foto na de eerste keer, dus ze wordt maar één keer opgehaald.
 - **Fotogrootte**: de browser verkleint foto's tot ±1600 px voor het opladen; Vercel aanvaardt
   max. ±4,5 MB per verzoek.
 - **Back-up**: `turso db shell <naam> .dump > backup.sql` maakt een kopie van de databank.

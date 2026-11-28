@@ -10,7 +10,7 @@
     "migrate": "node --env-file=.env.cloud scripts/migrate-to-cloud.js"
   },
   "engines": {
-    "node": "22.x"
+    "node": "26.x"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
